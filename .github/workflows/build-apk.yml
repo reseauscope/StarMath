@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build-apk:
-    name: Compile Star Maths 3D Android APK
+    name: Compile Signed Release Star Maths 3D Android APK
     runs-on: ubuntu-latest
 
     steps:
@@ -48,21 +48,48 @@ jobs:
           node scripts/ensure-android-permissions.mjs
           npx cap sync android
 
-      - name: Assemble Android APK with Gradle
+      - name: Assemble & Sign Release Android APK (v1 + v2 + v3 signatures)
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../Star-Maths-3D.apk
+          ./gradlew assembleRelease --no-daemon
 
-      - name: Upload APK to GitHub Actions Artifacts
+          keytool -genkeypair -v \
+            -keystore release.keystore \
+            -alias starmaths \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass starmaths3d \
+            -keypass starmaths3d \
+            -dname "CN=Star Maths 3D, OU=Education, O=ReseauScope, L=Paris, ST=IDF, C=FR"
+
+          BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$BUILD_TOOLS_DIR/zipalign" -v -p 4 \
+            app/build/outputs/apk/release/app-release-unsigned.apk \
+            app-release-aligned.apk
+
+          "$BUILD_TOOLS_DIR/apksigner" sign \
+            --ks release.keystore \
+            --ks-key-alias starmaths \
+            --ks-pass pass:starmaths3d \
+            --key-pass pass:starmaths3d \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out ../Star-Maths-3D.apk \
+            app-release-aligned.apk
+
+          "$BUILD_TOOLS_DIR/apksigner" verify -v ../Star-Maths-3D.apk
+
+      - name: Upload Signed APK to GitHub Actions Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: Star-Maths-3D-APK
           path: Star-Maths-3D.apk
           if-no-files-found: error
 
-      - name: Publish Direct Download APK on GitHub Releases
+      - name: Publish Direct Download Signed APK on GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -70,6 +97,6 @@ jobs:
             gh release upload v1.0.0 Star-Maths-3D.apk --clobber
           else
             gh release create v1.0.0 Star-Maths-3D.apk \
-              --title "Star Maths 3D v1.0.0 (Android APK)" \
-              --notes "Application Android 3D complète **Star Maths 3D** (Three.js / WebGL / Commande vocale française temps réel). Téléchargez et installez directement **Star-Maths-3D.apk** sur votre smartphone ou tablette Android."
+              --title "Star Maths 3D v1.0.0 (Android Release APK)" \
+              --notes "Application Android 3D signée Release (**Star-Maths-3D.apk**)."
           fi

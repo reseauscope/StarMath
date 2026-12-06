@@ -346,8 +346,36 @@ window.addEventListener('keydown', (event) => {
 });
 
 // =========================================================================
-// Enregistrement du Service Worker PWA (uniquement en build ou prod HTTPS/localhost)
+// Bouton d'installation PWA 1-clic (Android Chrome / Edge / Desktop) & Service Worker
 // =========================================================================
+const installPwaBtn = document.getElementById('install-pwa-btn');
+let deferredInstallPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  if (installPwaBtn) {
+    installPwaBtn.hidden = false;
+  }
+});
+
+installPwaBtn?.addEventListener('click', async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  const choice = await deferredInstallPrompt.userChoice;
+  if (choice?.outcome === 'accepted') {
+    installPwaBtn.hidden = true;
+  }
+  deferredInstallPrompt = null;
+});
+
+window.addEventListener('appinstalled', () => {
+  if (installPwaBtn) {
+    installPwaBtn.hidden = true;
+  }
+  deferredInstallPrompt = null;
+});
+
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
