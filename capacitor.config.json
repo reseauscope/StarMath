@@ -1,0 +1,14 @@
+{
+  "appId": "com.starmaths.game3d",
+  "appName": "Star Maths 3D",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SpeechRecognition": {
+      "language": "fr-FR"
+    }
+  }
+}

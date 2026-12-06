@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Star Maths 3D — Combat Spatial &amp; Tables de Multiplication à la Voix</title>
+    <meta
+      name="description"
+      content="Star Maths 3D : jeu d'action spatial en vraie 3D (WebGL / Three.js) pour apprendre et réviser les tables de multiplication grâce à la commande vocale en temps réel."
+    />
+    <meta name="theme-color" content="#050a14" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Star Maths 3D" />
+
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&amp;family=JetBrains+Mono:wght@600;700;800&amp;family=Orbitron:wght@600;700;800;900&amp;display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Scène WebGL Three.js en vraie 3D plein écran -->
+    <div id="scene-container" aria-hidden="true"></div>
+
+    <!-- Effets plein écran (flash rouge d'impact bouclier & lueur verte d'esquive) -->
+    <div id="screen-fx" class="screen-fx" aria-hidden="true"></div>
+
+    <!-- =========================================================
+         1. MENU D'ACCUEIL (Briefing Escadron Rebelle sur fond 3D)
+         ========================================================= -->
+    <main id="menu-screen" class="overlay-screen is-visible" aria-label="Menu principal Star Maths 3D">
+      <section class="command-panel">
+        <header class="hero-header">
+          <p class="squadron-tag">ESCADRON STELLAIRE • COMMANDE VOCALE TEMPS RÉEL</p>
+          <h1 class="game-title">STAR MATHS <span>3D</span></h1>
+          <p class="hero-lead">
+            Prononce à voix haute le résultat de la multiplication avant l'impact des lasers rouges
+            pour déclencher une <strong>esquive 3D</strong> et pulvériser le chasseur TIE !
+          </p>
+        </header>
+
+        <!-- Sélection libre des tables de multiplication (×2 à ×9) -->
+        <div class="config-block">
+          <div class="config-header">
+            <span class="config-label" id="tables-group-label">TABLES À RÉVISER</span>
+            <div class="quick-actions">
+              <button type="button" id="select-all-tables-btn" class="chip-btn">Toutes (×2–×9)</button>
+              <button type="button" id="select-hard-tables-btn" class="chip-btn">×6 à ×9</button>
+            </div>
+          </div>
+
+          <div class="tables-grid" role="group" aria-labelledby="tables-group-label">
+            <button type="button" class="table-toggle is-active" data-table="2" id="table-btn-2">×2</button>
+            <button type="button" class="table-toggle is-active" data-table="3" id="table-btn-3">×3</button>
+            <button type="button" class="table-toggle is-active" data-table="4" id="table-btn-4">×4</button>
+            <button type="button" class="table-toggle is-active" data-table="5" id="table-btn-5">×5</button>
+            <button type="button" class="table-toggle is-active" data-table="6" id="table-btn-6">×6</button>
+            <button type="button" class="table-toggle is-active" data-table="7" id="table-btn-7">×7</button>
+            <button type="button" class="table-toggle is-active" data-table="8" id="table-btn-8">×8</button>
+            <button type="button" class="table-toggle is-active" data-table="9" id="table-btn-9">×9</button>
+          </div>
+          <p id="tables-hint" class="config-hint" aria-live="polite">
+            8 tables sélectionnées — au moins une table reste toujours active.
+          </p>
+        </div>
+
+        <!-- Sélection de la vitesse / difficulté -->
+        <div class="config-block">
+          <div class="config-header">
+            <span class="config-label" id="difficulty-group-label">VITESSE &amp; DIFFICULTÉ</span>
+          </div>
+
+          <div class="difficulty-grid" role="radiogroup" aria-labelledby="difficulty-group-label">
+            <button
+              type="button"
+              class="difficulty-card"
+              data-difficulty="padawan"
+              id="diff-padawan"
+              role="radio"
+              aria-checked="false"
+            >
+              <span class="diff-rank">Padawan</span>
+              <span class="diff-speed">Lent</span>
+            </button>
+
+            <button
+              type="button"
+              class="difficulty-card is-active"
+              data-difficulty="chevalier"
+              id="diff-chevalier"
+              role="radio"
+              aria-checked="true"
+            >
+              <span class="diff-rank">Chevalier Jedi</span>
+              <span class="diff-speed">Normal</span>
+            </button>
+
+            <button
+              type="button"
+              class="difficulty-card"
+              data-difficulty="maitre"
+              id="diff-maitre"
+              role="radio"
+              aria-checked="false"
+            >
+              <span class="diff-rank">Maître Jedi</span>
+              <span class="diff-speed">Rapide</span>
+            </button>
+          </div>
+        </div>
+
+        <footer class="launch-footer">
+          <button type="button" id="launch-btn" class="primary-launch-btn">
+            <span class="launch-icon" aria-hidden="true">▲</span>
+            <span>Décoller en 3D</span>
+          </button>
+        </footer>
+      </section>
+    </main>
+
+    <!-- =========================================================
+         2. HUD EN JEU (Surimpression tactique transparente)
+         ========================================================= -->
+    <section id="hud-screen" class="hud-overlay" aria-label="Interface de combat spatial" hidden>
+      <!-- Barre supérieure : Boucliers (5 segments), Série/Combo, Score & Commandes -->
+      <header class="hud-top">
+        <div class="hud-module shield-module" aria-label="État des boucliers">
+          <div class="module-meta">
+            <span class="module-label">BOUCLIERS</span>
+            <span id="shield-count-text" class="module-value">5/5</span>
+          </div>
+          <div id="shield-bar" class="shield-segments" role="meter" aria-valuemin="0" aria-valuemax="5" aria-valuenow="5">
+            <span class="shield-seg is-on"></span>
+            <span class="shield-seg is-on"></span>
+            <span class="shield-seg is-on"></span>
+            <span class="shield-seg is-on"></span>
+            <span class="shield-seg is-on"></span>
+          </div>
+        </div>
+
+        <div class="hud-center-stats">
+          <div id="combo-pill" class="hud-module combo-module" aria-live="polite">
+            <span class="combo-fire" aria-hidden="true">🔥</span>
+            <div class="combo-stack">
+              <span class="module-label">SÉRIE</span>
+              <span id="combo-value" class="combo-number">0</span>
+            </div>
+          </div>
+
+          <div class="hud-module score-module">
+            <span class="module-label">SCORE</span>
+            <span id="score-value" class="score-number">0</span>
+          </div>
+        </div>
+
+        <div class="hud-controls">
+          <button
+            type="button"
+            id="mute-btn"
+            class="hud-icon-btn"
+            title="Activer / Couper le son"
+            aria-label="Activer ou couper le son"
+          >
+            🔊
+          </button>
+          <button
+            type="button"
+            id="abort-mission-btn"
+            class="hud-icon-btn"
+            title="Retour au hangar"
+            aria-label="Quitter la partie vers le menu"
+          >
+            ✕
+          </button>
+        </div>
+      </header>
+
+      <!-- Zone centrale : Bannières d'action temporaires -->
+      <div class="hud-center-stage" aria-live="assertive">
+        <div id="action-banner" class="action-banner" hidden>
+          <p id="banner-title" class="banner-title">ESQUIVE &amp; RIPOSTE !</p>
+          <p id="banner-subtitle" class="banner-subtitle">+150 PTS</p>
+        </div>
+      </div>
+
+      <!-- Barre inférieure : État du microphone + Texte entendu en direct + Secours clavier -->
+      <footer class="hud-bottom">
+        <div class="voice-telemetry">
+          <button
+            type="button"
+            id="mic-status-btn"
+            class="mic-badge is-listening"
+            title="État du microphone (cliquer pour relancer)"
+          >
+            <span class="mic-bars" aria-hidden="true">
+              <i></i><i></i><i></i>
+            </span>
+            <span id="mic-status-label">Micro actif</span>
+          </button>
+
+          <p class="heard-readout" aria-live="polite">
+            <span class="heard-prefix">Entendu :</span>
+            <strong id="heard-transcript" class="heard-quote">"..."</strong>
+          </p>
+        </div>
+
+        <form id="keyboard-fallback-form" class="fallback-keyboard" autocomplete="off">
+          <label for="fallback-input" class="sr-only">Réponse numérique au clavier</label>
+          <input
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="3"
+            id="fallback-input"
+            class="fallback-input"
+            placeholder="Clavier..."
+            aria-label="Saisie clavier de secours"
+          />
+          <button type="submit" id="fallback-submit-btn" class="fallback-ok-btn">TIRER</button>
+        </form>
+      </footer>
+    </section>
+
+    <!-- =========================================================
+         3. ÉCRAN GAME OVER
+         ========================================================= -->
+    <section id="gameover-screen" class="overlay-screen" aria-label="Fin de partie" hidden>
+      <div class="command-panel gameover-panel">
+        <p class="squadron-tag is-danger">BOUCLIERS DÉFLECTEURS ÉPUISÉS</p>
+        <h2 class="gameover-title">MISSION TERMINÉE</h2>
+        <p id="gameover-rank" class="gameover-rank">Pilote de l'Alliance</p>
+
+        <div class="stats-summary">
+          <div class="stat-box">
+            <span class="stat-label">SCORE FINAL</span>
+            <strong id="final-score" class="stat-number is-gold">0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">CHASSEURS DÉTRUITS</span>
+            <strong id="final-destroyed" class="stat-number is-emerald">0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">MEILLEURE SÉRIE</span>
+            <strong id="final-best-combo" class="stat-number">🔥 0</strong>
+          </div>
+        </div>
+
+        <div class="gameover-actions">
+          <button type="button" id="replay-btn" class="primary-launch-btn">
+            <span class="launch-icon" aria-hidden="true">↻</span>
+            <span>Rejouer</span>
+          </button>
+          <button type="button" id="back-to-menu-btn" class="secondary-action-btn">
+            Changer les tables / difficulté
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

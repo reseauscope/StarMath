@@ -1,0 +1,24 @@
+{
+  "name": "star-maths-3d",
+  "version": "1.0.0",
+  "description": "Star Maths 3D — Jeu éducatif spatial en vraie 3D (Three.js / WebGL / Capacitor) à commande vocale temps réel",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node tests/voiceAndMath.test.mjs",
+    "cap:sync": "vite build && npx cap sync android && node scripts/ensure-android-permissions.mjs"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "@capacitor-community/speech-recognition": "^8.0.0",
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "three": "^0.187.0"
+  }
+}
