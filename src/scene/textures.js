@@ -281,16 +281,14 @@ export function drawMathBillboard(canvas, label, isLockedOn = false, urgencyRati
 
   ctx.clearRect(0, 0, w, h);
 
-  const padX = 36;
-  const padY = 26;
+  const padX = 24;
+  const padY = 20;
   const boxW = w - padX * 2;
   const boxH = h - padY * 2;
-  const cut = 28; // Coins biseautés sci-fi
+  const cut = 26;
 
-  const primaryStroke = isLockedOn ? '#ff4545' : '#38bdf8';
-  const accentColor = isLockedOn ? '#ff9e7d' : '#f5b731';
-  const bgTop = isLockedOn ? 'rgba(42, 8, 14, 0.88)' : 'rgba(6, 16, 30, 0.86)';
-  const bgBottom = isLockedOn ? 'rgba(24, 4, 8, 0.92)' : 'rgba(4, 10, 20, 0.92)';
+  const primaryStroke = isLockedOn ? '#ff4545' : '#f5b731';
+  const accentColor = isLockedOn ? '#ffd166' : '#38bdf8';
 
   const traceOctagon = () => {
     ctx.beginPath();
@@ -305,79 +303,59 @@ export function drawMathBillboard(canvas, label, isLockedOn = false, urgencyRati
     ctx.closePath();
   };
 
-  // Fond vitré sombre haute lisibilité
-  const bgGrad = ctx.createLinearGradient(0, padY, 0, padY + boxH);
-  bgGrad.addColorStop(0, bgTop);
-  bgGrad.addColorStop(1, bgBottom);
+  // Fond opaque très contrasté pour une lisibilité parfaite à toute distance
   traceOctagon();
-  ctx.fillStyle = bgGrad;
+  ctx.fillStyle = isLockedOn ? 'rgba(34, 6, 10, 0.96)' : 'rgba(5, 12, 24, 0.96)';
   ctx.fill();
 
-  // Contour lumineux principal
-  ctx.save();
-  ctx.shadowColor = primaryStroke;
-  ctx.shadowBlur = isLockedOn ? 24 : 16;
-  ctx.lineWidth = isLockedOn ? 6 : 4.5;
+  // Bordure nette haute visibilité
+  ctx.lineWidth = isLockedOn ? 9 : 7;
   ctx.strokeStyle = primaryStroke;
   traceOctagon();
   ctx.stroke();
-  ctx.restore();
 
-  // Équerres tactiques aux coins
+  // Équerres d'angle
   ctx.strokeStyle = accentColor;
-  ctx.lineWidth = 5;
-  const cornerLen = 42;
-  // Haut-gauche
+  ctx.lineWidth = 6;
+  const cornerLen = 44;
   ctx.beginPath();
-  ctx.moveTo(padX + cut + cornerLen, padY - 5);
-  ctx.lineTo(padX + cut - 2, padY - 5);
-  ctx.lineTo(padX - 5, padY + cut - 2);
-  ctx.lineTo(padX - 5, padY + cut + cornerLen);
-  ctx.stroke();
-  // Bas-droite
-  ctx.beginPath();
-  ctx.moveTo(padX + boxW - cut - cornerLen, padY + boxH + 5);
-  ctx.lineTo(padX + boxW - cut + 2, padY + boxH + 5);
-  ctx.lineTo(padX + boxW + 5, padY + boxH - cut + 2);
-  ctx.lineTo(padX + boxW + 5, padY + boxH - cut - cornerLen);
+  ctx.moveTo(padX + cut + cornerLen, padY - 6);
+  ctx.lineTo(padX + cut - 2, padY - 6);
+  ctx.lineTo(padX - 6, padY + cut - 2);
+  ctx.lineTo(padX - 6, padY + cut + cornerLen);
   ctx.stroke();
 
-  // En-tête télémétrique discret
-  ctx.font = '700 24px "Orbitron", "Chakra Petch", system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = isLockedOn ? '#ff6b6b' : '#7dd3fc';
-  ctx.fillText(
-    isLockedOn ? '▲ VERROUILLAGE LASER — DIS LA RÉPONSE ! ▲' : '◆ CIBLE PRIORITAIRE ◆',
-    w / 2,
-    padY + 18
-  );
+  ctx.beginPath();
+  ctx.moveTo(padX + boxW - cut - cornerLen, padY + boxH + 6);
+  ctx.lineTo(padX + boxW - cut + 2, padY + boxH + 6);
+  ctx.lineTo(padX + boxW + 6, padY + boxH - cut + 2);
+  ctx.lineTo(padX + boxW + 6, padY + boxH - cut - cornerLen);
+  ctx.stroke();
 
-  // Texte mathématique géant ultra-lisible (ex: "7 × 8")
+  // Texte mathématique GÉANT ultra-lisible centré (sans surcharge visuelle)
   ctx.save();
-  ctx.font = '900 132px "Orbitron", "JetBrains Mono", system-ui, sans-serif';
+  ctx.font = '900 186px "Orbitron", "JetBrains Mono", system-ui, Arial, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  const textY = h / 2 + 12;
-  ctx.lineWidth = 12;
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+  const textY = h / 2 - 6;
+  ctx.lineWidth = 18;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#000000';
   ctx.strokeText(label, w / 2, textY);
 
-  ctx.shadowColor = isLockedOn ? 'rgba(255, 75, 75, 0.75)' : 'rgba(56, 189, 248, 0.65)';
-  ctx.shadowBlur = 18;
   ctx.fillStyle = '#ffffff';
   ctx.fillText(label, w / 2, textY);
   ctx.restore();
 
-  // Jauge de proximité / temps restant en bas du panneau
-  const barMargin = 88;
+  // Barre de temps restant fine tout en bas du panneau
+  const barMargin = 72;
   const barW = boxW - barMargin * 2;
-  const barH = 12;
+  const barH = 14;
   const barX = padX + barMargin;
   const barY = padY + boxH - 30;
 
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
   ctx.fillRect(barX, barY, barW, barH);
 
   const clampedUrgency = Math.max(0, Math.min(1, urgencyRatio));

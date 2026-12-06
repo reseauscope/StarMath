@@ -221,14 +221,16 @@ export class TieFighter3D {
     this.billboardMat = new THREE.SpriteMaterial({
       map: this.billboardTexture,
       transparent: true,
-      depthTest: true,
+      fog: false,
+      depthTest: false,
       depthWrite: false,
     });
 
     this.billboardSprite = new THREE.Sprite(this.billboardMat);
-    // Flotte haut et bien lisible au-dessus du chasseur TIE
-    this.billboardSprite.position.set(0, 4.35, 0);
-    this.billboardSprite.scale.set(9.8, 3.68, 1);
+    // Toujours dessiné au premier plan, sans brouillard ni occultation par le viseur !
+    this.billboardSprite.renderOrder = 30;
+    this.billboardSprite.position.set(0, 6.5, 0);
+    this.billboardSprite.scale.set(16, 6, 1);
     this.group.add(this.billboardSprite);
 
     this.lastRenderedUrgencyBucket = -1;
@@ -283,22 +285,23 @@ export class TieFighter3D {
   /**
    * Met à jour la trajectoire 3D du chasseur TIE vers la caméra.
    * @param {number} dt
-   * @param {boolean} isPortrait adapte l'amplitude latérale sur mobile portrait pour garder le vaisseau dans le cadre
+   * @param {boolean} isPortrait
+   * @param {THREE.PerspectiveCamera} [camera]
    */
-  update(dt, isPortrait = false) {
+  update(dt, isPortrait = false, camera = null) {
     this.age += dt;
     this.group.position.z += this.speed * dt;
 
     // Réduit légèrement l'écartement latéral quand le chasseur approche du pare-brise ou sur écran étroit
     const proximityFactor = THREE.MathUtils.clamp(Math.abs(this.group.position.z) / 95, 0.28, 1.0);
-    const aspectScale = isPortrait ? 0.52 : 1.0;
+    const aspectScale = isPortrait ? 0.46 : 0.95;
 
     const targetX =
       (this.baseX + Math.sin(this.age * 1.65 + this.phaseX) * this.ampX) *
       proximityFactor *
       aspectScale;
     const targetY =
-      this.baseY + Math.cos(this.age * 1.3 + this.phaseY) * this.ampY * proximityFactor;
+      -0.65 + Math.cos(this.age * 1.3 + this.phaseY) * (this.ampY * 0.72) * proximityFactor;
 
     const prevX = this.group.position.x;
     this.group.position.x = THREE.MathUtils.lerp(prevX, targetX, Math.min(1, dt * 6));
@@ -315,10 +318,22 @@ export class TieFighter3D {
       this.sensorHalo.scale.set(pulse, pulse, 1);
     }
 
-    // Maintient une lisibilité optimale du panneau 3D à grande distance comme de près
-    const dist = Math.max(18, Math.abs(this.group.position.z));
-    const adaptiveScale = THREE.MathUtils.clamp(dist * 0.095, 6.2, 13.8) * (isPortrait ? 0.88 : 1.0);
-    this.billboardSprite.scale.set(adaptiveScale, adaptiveScale * 0.375, 1);
+    // Compensation exacte de perspective caméra : le panneau 3D reste GÉANT et parfaitement lisible dès z = -185
+    // et flotte nettement AU-DESSUS du vaisseau et du viseur central !
+    const dist = Math.max(16, Math.abs(this.group.position.z));
+    const fovRad = THREE.MathUtils.degToRad(camera?.fov || (isPortrait ? 78 : 62));
+    const aspect = camera?.aspect || (isPortrait ? 0.56 : 1.6);
+    const visibleHeight = 2 * dist * Math.tan(fovRad / 2);
+    const visibleWidth = visibleHeight * aspect;
+
+    const desiredWidth = isPortrait
+      ? Math.min(visibleWidth * 0.68, visibleHeight * 0.36)
+      : Math.min(visibleWidth * 0.34, visibleHeight * 0.34);
+
+    const panelW = THREE.MathUtils.clamp(desiredWidth, 8.5, 58);
+    const panelH = panelW * 0.375;
+    this.billboardSprite.scale.set(panelW, panelH, 1);
+    this.billboardSprite.position.set(0, 3.1 + panelH * 0.64, 0);
 
     this.refreshBillboard(false);
   }

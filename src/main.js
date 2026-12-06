@@ -53,7 +53,7 @@ const dom = {
 
 let bannerTimeout = null;
 let fxTimeout = null;
-const activeTablesSet = new Set([2, 3, 4, 5, 6, 7, 8, 9]);
+const activeTablesSet = new Set([2]);
 
 function showBanner(title, subtitle, variant = 'dodge', durationMs = 1250) {
   clearTimeout(bannerTimeout);
@@ -121,8 +121,8 @@ const game = new StarMathsGame({
       dom.fallbackInput.value = '';
     },
 
-    onEnemyLockOn(problem) {
-      showBanner('VERROUILLAGE LASER !', `Résous vite ${problem.label} !`, 'hit', 900);
+    onEnemyLockOn() {
+      // Le capteur du chasseur TIE et le cadre du panneau 3D passent au rouge sans masquer le centre de l'écran
     },
 
     onDodgeSuccess({ score, pointsEarned, combo, problem }) {

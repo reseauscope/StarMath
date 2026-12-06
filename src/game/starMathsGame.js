@@ -61,7 +61,7 @@ export class StarMathsGame {
     this.ui = ui;
 
     this.state = 'MENU'; // 'MENU' | 'PLAYING' | 'GAMEOVER'
-    this.selectedTables = [2, 3, 4, 5, 6, 7, 8, 9];
+    this.selectedTables = [2];
     this.difficultyKey = 'chevalier';
 
     this.shields = 5;
@@ -475,7 +475,7 @@ export class StarMathsGame {
         }
       } else {
         const enemy = this.activeEnemy;
-        enemy.update(dt, this.isPortrait);
+        enemy.update(dt, this.isPortrait, this.camera);
 
         // Phase d'attaque ennemie : arrivé à mi-distance, capteur rouge + tir des 2 lasers rouges 3D
         if (!enemy.hasFiredLasers && enemy.group.position.z >= enemy.lockZ) {

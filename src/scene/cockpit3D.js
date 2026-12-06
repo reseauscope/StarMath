@@ -246,15 +246,15 @@ export class PlayerCockpitRig {
     this.muzzleAnchorRight.position.set(0, 0, -2.15);
     this.cannons[1].add(this.muzzleAnchorRight);
 
-    // --- 5. Viseur holographique central 3D ---
+    // --- 5. Viseur holographique central 3D (centre grand ouvert, discret, sous le panneau de calcul) ---
     this.holoSight = new THREE.Group();
-    this.holoSight.position.set(0, 0.12, -2.45);
+    this.holoSight.position.set(0, -0.14, -2.55);
     this.cockpitGroup.add(this.holoSight);
 
     this.reticleOuterMat = new THREE.MeshBasicMaterial({
       color: 0xf5b731,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.38,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
@@ -262,32 +262,31 @@ export class PlayerCockpitRig {
     this.reticleInnerMat = new THREE.MeshBasicMaterial({
       color: 0x2ee574,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.34,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
 
     this.outerReticleRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.21, 0.226, 36, 1, 0, Math.PI * 1.65),
+      new THREE.RingGeometry(0.28, 0.292, 40, 1, 0, Math.PI * 1.5),
       this.reticleOuterMat
     );
     this.holoSight.add(this.outerReticleRing);
 
     this.innerReticleRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.095, 0.108, 4),
+      new THREE.RingGeometry(0.22, 0.228, 32, 1, Math.PI * 0.25, Math.PI * 1.5),
       this.reticleInnerMat
     );
-    this.innerReticleRing.rotation.z = Math.PI / 4;
     this.holoSight.add(this.innerReticleRing);
 
-    // 4 repères de visée radiaux
+    // 4 repères latéraux extérieurs discrets laissant tout le centre libre
     for (let i = 0; i < 4; i += 1) {
       const tick = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.065, 0.012),
+        new THREE.PlaneGeometry(0.055, 0.01),
         this.reticleOuterMat
       );
       const angle = (i * Math.PI) / 2;
-      tick.position.set(Math.cos(angle) * 0.27, Math.sin(angle) * 0.27, 0);
+      tick.position.set(Math.cos(angle) * 0.34, Math.sin(angle) * 0.34, 0);
       tick.rotation.z = angle;
       this.holoSight.add(tick);
     }
@@ -457,9 +456,9 @@ export class PlayerCockpitRig {
       this.reticleOuterMat.color.setHex(isRed ? 0xff3b3b : 0xf5b731);
       this.reticleInnerMat.color.setHex(isRed ? 0xff6b6b : 0x2ee574);
 
-      // Léger suivi de parallaxe du viseur holographique vers la cible
-      const targetX = THREE.MathUtils.clamp(enemyInfo.position.x * 0.022, -0.28, 0.28);
-      const targetY = THREE.MathUtils.clamp(0.12 + enemyInfo.position.y * 0.022, -0.15, 0.36);
+      // Suivi horizontal discret centré sur la coque du chasseur (jamais sur le panneau de multiplication au-dessus)
+      const targetX = THREE.MathUtils.clamp(enemyInfo.position.x * 0.018, -0.24, 0.24);
+      const targetY = THREE.MathUtils.clamp(-0.14 + enemyInfo.position.y * 0.014, -0.26, -0.04);
       this.holoSight.position.x = THREE.MathUtils.lerp(this.holoSight.position.x, targetX, dt * 8);
       this.holoSight.position.y = THREE.MathUtils.lerp(this.holoSight.position.y, targetY, dt * 8);
 
@@ -474,7 +473,7 @@ export class PlayerCockpitRig {
       this.reticleOuterMat.color.setHex(0x38bdf8);
       this.reticleInnerMat.color.setHex(0x2ee574);
       this.holoSight.position.x = THREE.MathUtils.lerp(this.holoSight.position.x, 0, dt * 5);
-      this.holoSight.position.y = THREE.MathUtils.lerp(this.holoSight.position.y, 0.12, dt * 5);
+      this.holoSight.position.y = THREE.MathUtils.lerp(this.holoSight.position.y, -0.14, dt * 5);
       this.radarBlip.visible = false;
     }
   }
